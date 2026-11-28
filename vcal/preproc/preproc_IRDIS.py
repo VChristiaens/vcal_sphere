@@ -2410,6 +2410,8 @@ def preproc_IRDIS(
                             subframesize = int(331*lbdas[ff]/2.251) # scale the box
                             if not subframesize%2:
                                 subframesize -= 1
+                            if subframesize > master_cube.shape[-1]:
+                                subframesize = master_cube.shape[-1]-2
                             master_cube, _, _, x_shifts_FIN, y_shifts_FIN = (
                                 cube_recenter_via_speckles(
                                     master_cube,
