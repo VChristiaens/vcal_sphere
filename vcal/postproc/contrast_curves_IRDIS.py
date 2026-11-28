@@ -249,7 +249,7 @@ def contrast_curves_IRDIS(
         params_postproc.get("fcp_pos_r_full", [0.5])
     )  # same for the uncropped cube
     injection_fac = params_postproc.get(
-        "injection_fac", 1.0
+        "injection_fac", 3./5
     )  # scaling factor for the injection of fcps with respect to first 5-sigma contrast estimate (e.g. 3/5. to inject at 3 sigma instead of 5 sigma)
     fc_snr = params_postproc.get(
         "fc_snr", 100
@@ -775,19 +775,22 @@ def contrast_curves_IRDIS(
 
 
                     ############### 4. INJECT FAKE PLANETS AT 5-sigma #################
-                    PCA_ADI_cube = PCA_ADI_cube_ori.copy()
                     ## SUBTRACT COMPANION, IF ANY
                     if subtract_planet:
-                        PCA_ADI_cube = cube_planet_free(
+                        PCA_ADI_cube_emp = cube_planet_free(
                             planet_parameter,
-                            PCA_ADI_cube,
+                            PCA_ADI_cube_ori,
                             derot_angles,
                             psfn,
                             imlib,
                         )
+                    else:
+                        PCA_ADI_cube_emp = PCA_ADI_cube_ori.copy()
                         
                     th_step = (wedge[1] - wedge[0]) / nspi
                     for ns in range(nspi):
+                        PCA_ADI_cube = PCA_ADI_cube_emp.copy()
+
                         theta0 = th0 + ns * th_step
                         
                         th_stepr = (wedge[1] - wedge[0]) / nfcp
