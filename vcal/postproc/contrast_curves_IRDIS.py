@@ -18,6 +18,7 @@ from os.path import isfile, isdir, join
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from pandas import DataFrame as DF
 from scipy import interpolate
 
@@ -614,153 +615,160 @@ def contrast_curves_IRDIS(
                                 outpath_5.format(
                                     bin_fac, filt, crop_lab_list[cc]
                                 )
-                                + "TMP_first_guess_contrast_curve_PCA-{}-full.csv".format(
+                                + "TMP_firstquick_contrast_curve_PCA-{}-full.csv".format(
                                     label_stg
                                 )
                             )
                             or overwrite_cc
                         ):
                             df_list = []
-                        # CROP ADI / REF CUBE to min size for sizes to match
-                        if ref_cube is not None:
-                            if (
-                                ref_cube.shape[-1]
-                                > PCA_ADI_cube_ori.shape[-1]
-                            ):
-                                ref_cube = cube_crop_frames(
-                                    ref_cube, PCA_ADI_cube_ori.shape[-1]
-                                )
-                            elif (
-                                ref_cube.shape[-1]
-                                < PCA_ADI_cube_ori.shape[-1]
-                            ):
-                                PCA_ADI_cube_ori = cube_crop_frames(
-                                    PCA_ADI_cube_ori, ref_cube.shape[-1]
-                                )
-                        nfr = PCA_ADI_cube_ori.shape[0]
-                        firstguess_pcs = list(np.geomspace(1, nfr//2, n_firstguess_pcs))
-                        firstguess_pcs = [int(firstguess_pcs[i]) for i in range(n_firstguess_pcs)]
-                        for nn, npc in enumerate(firstguess_pcs):
-                            pn_contr_curve_full_rr = contrast_curve(
-                                PCA_ADI_cube_ori,
-                                derot_angles,
-                                psfn,
-                                fwhm,
-                                plsc,
-                                starphot=starphot,
-                                algo=pca,
-                                sigma=5,
-                                nbranch=n_br,
-                                theta=0,
-                                inner_rad=1,
-                                wedge=(0, 360),
-                                cube_ref=ref_cube,
-                                scaling=scaling,
-                                student=True,
-                                transmission=transmission,
-                                plot=True,
-                                dpi=100,
-                                verbose=verbose,
-                                ncomp=int(npc),
-                                svd_mode=svd_mode_all[0],
-                                nproc=nproc,
-                            )
-                            # DF.to_csv(pn_contr_curve_full_nn, path_or_buf=outpath_4.format(crop_lab_list[cc])+'contrast_curve_PCA-ADI-full_optimal_at_{:.1f}as.csv'.format(rad*plsc), sep=',', na_rep='', float_format=None)
-                            df_list.append(pn_contr_curve_full_rr)
-                        pn_contr_curve_full_rsvd_opt = (
-                            pn_contr_curve_full_rr.copy()
-                        )
-
-                        for jj in range(
-                            pn_contr_curve_full_rsvd_opt.shape[0]
-                        ):
-                            sensitivities = []
+                            # CROP ADI / REF CUBE to min size for sizes to match
+                            if ref_cube is not None:
+                                if (
+                                    ref_cube.shape[-1]
+                                    > PCA_ADI_cube_ori.shape[-1]
+                                ):
+                                    ref_cube = cube_crop_frames(
+                                        ref_cube, PCA_ADI_cube_ori.shape[-1]
+                                    )
+                                elif (
+                                    ref_cube.shape[-1]
+                                    < PCA_ADI_cube_ori.shape[-1]
+                                ):
+                                    PCA_ADI_cube_ori = cube_crop_frames(
+                                        PCA_ADI_cube_ori, ref_cube.shape[-1]
+                                    )
+                            nfr = PCA_ADI_cube_ori.shape[0]
+                            firstguess_pcs = list(np.geomspace(1, nfr//2, n_firstguess_pcs))
+                            firstguess_pcs = [int(firstguess_pcs[i]) for i in range(n_firstguess_pcs)]
                             for nn, npc in enumerate(firstguess_pcs):
-                                sensitivities.append(
-                                    df_list[nn]["sensitivity_student"][jj]
+                                pn_contr_curve_full_rr = contrast_curve(
+                                    PCA_ADI_cube_ori,
+                                    derot_angles,
+                                    psfn,
+                                    fwhm,
+                                    plsc,
+                                    starphot=starphot,
+                                    algo=pca,
+                                    sigma=5,
+                                    nbranch=n_br,
+                                    theta=0,
+                                    inner_rad=1,
+                                    wedge=(0, 360),
+                                    cube_ref=ref_cube,
+                                    scaling=scaling,
+                                    student=True,
+                                    transmission=transmission,
+                                    plot=True,
+                                    dpi=100,
+                                    verbose=verbose,
+                                    ncomp=int(npc),
+                                    svd_mode=svd_mode_all[0],
+                                    nproc=nproc,
                                 )
-                            if debug:
-                                print(
-                                    "Sensitivities at {}: ".format(
-                                        df_list[nn]["distance"][jj]
-                                    ),
-                                    sensitivities,
-                                )
-                            idx_min = np.argmin(sensitivities)
-                            pn_contr_curve_full_rsvd_opt[
-                                "sensitivity_student"
-                            ][jj] = df_list[idx_min][
-                                "sensitivity_student"
-                            ][
-                                jj
-                            ]
-                            pn_contr_curve_full_rsvd_opt[
-                                "sensitivity_gaussian"
-                            ][jj] = df_list[idx_min][
-                                "sensitivity_gaussian"
-                            ][
-                                jj
-                            ]
-                            pn_contr_curve_full_rsvd_opt["throughput"][
-                                jj
-                            ] = df_list[idx_min]["throughput"][jj]
-                            pn_contr_curve_full_rsvd_opt["noise"][jj] = (
-                                df_list[idx_min]["noise"][jj]
+                                # DF.to_csv(pn_contr_curve_full_nn, path_or_buf=outpath_4.format(crop_lab_list[cc])+'contrast_curve_PCA-ADI-full_optimal_at_{:.1f}as.csv'.format(rad*plsc), sep=',', na_rep='', float_format=None)
+                                df_list.append(pn_contr_curve_full_rr)
+                            pn_contr_curve_full_rsvd_opt = (
+                                pn_contr_curve_full_rr.copy()
                             )
-                            pn_contr_curve_full_rsvd_opt["sigma corr"][
-                                jj
-                            ] = df_list[idx_min]["sigma corr"][jj]
-                        DF.to_csv(
-                            pn_contr_curve_full_rsvd_opt,
-                            path_or_buf=outpath_5.format(
+    
+                            for jj in range(
+                                pn_contr_curve_full_rsvd_opt.shape[0]
+                            ):
+                                sensitivities = []
+                                for nn, npc in enumerate(firstguess_pcs):
+                                    sensitivities.append(
+                                        df_list[nn]["sensitivity_student"][jj]
+                                    )
+                                if debug:
+                                    print(
+                                        "Sensitivities at {}: ".format(
+                                            df_list[nn]["distance"][jj]
+                                        ),
+                                        sensitivities,
+                                    )
+                                idx_min = np.argmin(sensitivities)
+                                pn_contr_curve_full_rsvd_opt[
+                                    "sensitivity_student"
+                                ][jj] = df_list[idx_min][
+                                    "sensitivity_student"
+                                ][
+                                    jj
+                                ]
+                                pn_contr_curve_full_rsvd_opt[
+                                    "sensitivity_gaussian"
+                                ][jj] = df_list[idx_min][
+                                    "sensitivity_gaussian"
+                                ][
+                                    jj
+                                ]
+                                pn_contr_curve_full_rsvd_opt["throughput"][
+                                    jj
+                                ] = df_list[idx_min]["throughput"][jj]
+                                pn_contr_curve_full_rsvd_opt["noise"][jj] = (
+                                    df_list[idx_min]["noise"][jj]
+                                )
+                                pn_contr_curve_full_rsvd_opt["sigma corr"][
+                                    jj
+                                ] = df_list[idx_min]["sigma corr"][jj]
+                            DF.to_csv(
+                                pn_contr_curve_full_rsvd_opt,
+                                path_or_buf=outpath_5.format(
+                                    bin_fac, filt, crop_lab_list[cc]
+                                )
+                                + "TMP_firstquick_contrast_curve_PCA-{}-full.csv".format(
+                                    label_stg
+                                ),
+                                sep=",",
+                                na_rep="",
+                                float_format=None,
+                            )
+                            arr_dist = np.array(
+                                pn_contr_curve_full_rsvd_opt["distance"]
+                            )
+                            arr_contrast = np.array(
+                                pn_contr_curve_full_rsvd_opt[
+                                    "sensitivity_student"
+                                ]
+                            )
+    
+                            sensitivity_5sig_full_rsvd_df = np.zeros(nfcp)
+                            for ff in range(nfcp):
+                                idx = find_nearest(arr_dist, rad_arr[ff])
+                                sensitivity_5sig_full_rsvd_df[ff] = (
+                                    arr_contrast[idx]
+                                )
+                            write_fits(
+                                outpath_5.format(
+                                    bin_fac, filt, crop_lab_list[cc]
+                                )
+                                + "TMP_first_guess_5sig_sensitivity_{}".format(
+                                    label_stg
+                                )
+                                + label_filt
+                                + ".fits",
+                                sensitivity_5sig_full_rsvd_df,
+                            )
+                        else:
+                            pn_contr_curve_full_rsvd_opt = pd.read_csv(outpath_5.format(
                                 bin_fac, filt, crop_lab_list[cc]
                             )
                             + "TMP_firstquick_contrast_curve_PCA-{}-full.csv".format(
                                 label_stg
-                            ),
-                            sep=",",
-                            na_rep="",
-                            float_format=None,
-                        )
-                        arr_dist = np.array(
-                            pn_contr_curve_full_rsvd_opt["distance"]
-                        )
-                        arr_contrast = np.array(
-                            pn_contr_curve_full_rsvd_opt[
-                                "sensitivity_student"
-                            ]
-                        )
-
-                        sensitivity_5sig_full_rsvd_df = np.zeros(nfcp)
-                        for ff in range(nfcp):
-                            idx = find_nearest(arr_dist, rad_arr[ff])
-                            sensitivity_5sig_full_rsvd_df[ff] = (
-                                arr_contrast[idx]
+                            ))
+                            sensitivity_5sig_full_rsvd_df = open_fits(
+                                outpath_5.format(
+                                    bin_fac, filt, crop_lab_list[cc]
+                                )
+                                + "TMP_first_guess_5sig_sensitivity_"
+                                + label_stg
+                                + label_filt
+                                + ".fits"
                             )
-                        write_fits(
-                            outpath_5.format(
-                                bin_fac, filt, crop_lab_list[cc]
-                            )
-                            + "TMP_first_guess_5sig_sensitivity_{}".format(
-                                label_stg
-                            )
-                            + label_filt
-                            + ".fits",
-                            sensitivity_5sig_full_rsvd_df,
-                        )
-                    else:
-                        sensitivity_5sig_full_rsvd_df = open_fits(
-                            outpath_5.format(
-                                bin_fac, filt, crop_lab_list[cc]
-                            )
-                            + "TMP_first_guess_5sig_sensitivity_{}".format(
-                                label_stg
-                            )
-                            + label_filt
-                            + ".fits"
-                        )
-                        
-                    med_contrast = np.nanmedian(pn_contr_curve_full_rsvd_opt["sensitivity_student"][:])
+                            
+                        med_contrast = np.nanmedian(pn_contr_curve_full_rsvd_opt["sensitivity_student"][:])
+                    
+                    
                     flux_ratio_mag = -2.5*np.log10(med_contrast)
                     if flux_ratio_mag < 0:
                         flux_ratio_mag *= -1
