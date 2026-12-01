@@ -348,6 +348,8 @@ def calib(params_calib_name="VCAL_params_calib.json") -> None:
                 not isfile(outpath_irdis_sof + "master_dark.sof")
                 or overwrite_sof
             ):
+                if isfile(outpath_irdis_sof + "master_dark.sof"):
+                    os.remove(outpath_irdis_sof + "master_dark.sof")
                 dark_list_irdis = dico_lists["dark_list_irdis"]
                 with open(outpath_irdis_sof + "master_dark.sof", "w+") as f:
                     for ii in range(len(dark_list_irdis)):
@@ -387,6 +389,8 @@ def calib(params_calib_name="VCAL_params_calib.json") -> None:
                     not isfile(outpath_irdis_sof + "master_gain.sof")
                     or overwrite_sof
                 ):
+                    if isfile(outpath_irdis_sof + "master_gain.sof"):
+                        os.remove(outpath_irdis_sof + "master_gain.sof")
                     with open(
                         outpath_irdis_sof + "master_gain.sof", "w+"
                     ) as f:
@@ -635,6 +639,8 @@ def calib(params_calib_name="VCAL_params_calib.json") -> None:
                 not isfile(outpath_irdis_sof + "master_flat.sof")
                 or overwrite_sof
             ):
+                if isfile(outpath_irdis_sof + "master_flat.sof"):
+                    os.remove(outpath_irdis_sof + "master_flat.sof")
                 flat_dark_list_irdis = dico_lists["flat_dark_list_irdis"]
                 flat_list_irdis = dico_lists["flat_list_irdis"]
                 with open(outpath_irdis_sof + "master_flat.sof", "w+") as f:
